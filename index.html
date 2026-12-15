@@ -54,7 +54,7 @@ button:disabled,select:disabled{opacity:.45;cursor:default}
 <div id="speed" role="group" aria-label="1秒に買う口数"></div>
 <div class="row"><label for="per">1回の抽選で</label><select id="per"><option value="1">1口</option><option value="5">5口</option><option value="10">10口</option><option value="50">50口</option></select><button id="reset">最初から</button></div>
 <button id="copy" disabled>結果文をコピー</button>
-<div id="share" hidden><p id="cmsg" role="status"></p><textarea id="ctext" readonly rows="5" aria-label="結果文"></textarea></div>
+<div id="share" hidden><p id="cmsg" role="status"></p><textarea id="ctext" readonly rows="8" aria-label="結果文"></textarea></div>
 </div>
 </section>
 <section class="card">
@@ -127,7 +127,7 @@ const tick=t=>{if(!run)return;const dt=Math.min(.1,(t-last)/1000);last=t;acc+=dt
 $('go').onclick=()=>{run=!run;if(run){$('win').hidden=true;won=false;acc=1;last=performance.now();requestAnimationFrame(tick)}ui()};
 $('speed').onclick=e=>{const b=e.target.closest('button');if(b){speed=+b.dataset.s;acc=0;ui()}};
 const result=()=>{const y=draws/104,b=back-c*200,e=ERA.filter(e=>y>=e[0]).pop()[1],t='から買い続けた計算です。',from=e.endsWith(t)?e.slice(0,-t.length)+'から':'';
-  return `ロト6を${from}${yrs(y)}${from?'間':''}買い続けた結果、${hit[0]?(hit[0]>1?`1等が${n(hit[0])}回出ました！`:'ついに1等2億円が出ました！'):'1等はまだ出ていません。'}\n買った口数：${n(c)}口\n使った額：${yen(c*200)}\n収支：${b<0?yen(-b)+'の赤字':yen(b)+'の黒字'}\n#外れ体験シミュレーター`};
+  return `ロト6を${from}${yrs(y)}${from?'間':''}買い続けた結果、${hit[0]?(hit[0]>1?`1等が${n(hit[0])}回出ました！`:'ついに1等2億円が出ました！'):'1等はまだ出ていません。'}\n買った口数：${n(c)}口\n使った額：${yen(c*200)}\n収支：${b<0?yen(-b)+'の赤字':yen(b)+'の黒字'}\n#外れ体験シミュレーター\nhttps://oyomo446.github.io/hazure-simulator/`};
 $('copy').onclick=async()=>{const t=result(),x=$('ctext');x.value=t;$('share').hidden=false;try{await navigator.clipboard.writeText(t);$('cmsg').textContent='コピーしました。'}catch(e){x.focus();x.select();$('cmsg').textContent='自動コピーできませんでした。下の文を長押しか Ctrl+C でコピーしてください。'}};
 $('reset').onclick=()=>{run=false;zero();ui()};
 $('rnd').onclick=()=>{auto();drawn=[];$('res').textContent='';ui()};
