@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>外れ体験シミュレーター</title>
+<meta name="claude:search" content="ロト6を実際の当選確率で高速に買い続ける、外れ体験シミュレーター。番号を6つ選び、速度と口数を決めて、1等が出るまでの年数と損失額を見届ける。黄色い地に大きな数字と番号カード、収支グラフがある。結果文をコピーして共有できる。宝くじシミュレーター、ロト6シミュレーションとも呼べる。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd92e,#2b2206);--ink:light-dark(#1c1605,#fff3c4);--card:light-dark(#fffdf4,#3d310c);--line:light-dark(#1c160533,#fff3c433);--red:light-dark(#c8102e,#ff7a6b);--on:light-dark(#fff,#2b0a05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:auto;padding:24px 16px 48px}
+h1,h2,.big{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.15;margin:0}
+h1{font-size:clamp(24px,5vw,38px)}h2{font-size:21px;margin-bottom:12px}p{margin:0}
+button,select{font:700 16px/1.2 inherit;font-family:inherit;min-height:44px;border:2px solid var(--ink);border-radius:8px;background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer}
+button:disabled,select:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.card{background:var(--card);border-radius:14px;padding:16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+#top{display:grid;gap:18px;margin-top:16px}
+@media(min-width:680px){#top{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}}
+#loss{font-size:clamp(32px,9vw,54px);color:var(--red);overflow-wrap:anywhere}
+#stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:14px 0}
+#stats b{display:block;font-size:21px;line-height:1.25;font-weight:900}
+#era{font-weight:700;min-height:3.2em}
+#ctl{display:grid;gap:10px;margin-top:14px}
+#speed{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#speed button{padding:6px 2px}#speed [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#go{background:var(--red);border-color:var(--red);color:var(--on);font-size:20px;min-height:56px}
+#ctext{width:100%;font:500 16px/1.6 inherit;font-family:inherit;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:8px;padding:10px;margin-top:6px;resize:vertical}#cmsg{font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0}
+#grid button{padding:0;border:2px solid var(--line);font-weight:900}
+#grid .p{background:var(--red);border-color:var(--red);color:var(--on)}
+#grid .d{box-shadow:0 0 0 3px var(--ink)}
+#grid button:disabled{opacity:1}
+#res{font-weight:900;font-size:18px;min-height:1.6em}
+#win{background:var(--red);color:var(--on);border-radius:14px;padding:20px;margin-top:16px}
+#win .big{font-size:clamp(26px,6vw,42px);margin-bottom:8px}
+</style>
+<h1>外れ体験シミュレーター</h1>
+<p>ロト6を本物の確率で買い続けます。1等が出るまで。</p>
+<section id="win" role="status" hidden><div class="big">ついに1等、2億円</div><p id="wt"></p></section>
+<div id="top">
+<section>
+<div>現在の収支</div><div class="big" id="loss">0円</div>
+<div id="stats"><div>経過<b id="yr">0年</b></div><div>買った口数<b id="cnt">0口</b></div><div>使った額<b id="sp">0円</b></div><div>戻った額<b id="bk">0円</b></div></div>
+<p id="era">番号を選んで「買い続ける」を押してください。</p>
+<div id="ctl">
+<button id="go">買い続ける</button>
+<div id="speed" role="group" aria-label="1秒に買う口数"></div>
+<div class="row"><label for="per">1回の抽選で</label><select id="per"><option value="1">1口</option><option value="5">5口</option><option value="10">10口</option><option value="50">50口</option></select><button id="reset">最初から</button></div>
+<button id="copy" disabled>結果文をコピー</button>
+<div id="share" hidden><p id="cmsg" role="status"></p><textarea id="ctext" readonly rows="5" aria-label="結果文"></textarea></div>
+</div>
+</section>
+<section class="card">
+<h2>あなたの6つの番号</h2>
+<p>赤が選んだ番号、太枠が抽選で出た番号です。</p>
+<div id="grid"></div>
+<p id="res" aria-live="off"></p>
+<button id="rnd">おまかせで選び直す</button>
+</section>
+</div>
+<style>
+.low{display:grid;gap:18px;margin-top:22px}
+@media(min-width:680px){.low{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#ch{display:block;width:100%;height:190px}
+#tb{width:100%;border-collapse:collapse;font-size:15px}#tb td,#tb th{padding:7px 2px;border-top:1px solid var(--line);text-align:right}#tb th{border:0;font-size:13px}#tb td:first-child,#tb th:first-child{text-align:left;font-weight:900}
+.bar{height:22px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:var(--red)}
+#log{padding-left:1.3em;margin:0}small{display:block;font-size:13px;margin-top:20px;line-height:1.7}
+</style>
+<div class="low">
+<section class="card"><h2>収支の推移</h2><svg id="ch" role="img" aria-label="収支の推移グラフ"></svg></section>
+<section class="card"><h2>当たりの内訳</h2><table id="tb"><thead><tr><th>等級</th><th>確率</th><th>賞金</th><th>回数</th></tr></thead><tbody id="tbb"></tbody></table></section>
+<section class="card"><h2>ここまでに1等が出る確率</h2><div class="big" id="pr" style="font-size:30px">0%</div><div class="bar"><i id="pb"></i></div><p>平均の609万6,454口を買っても約63%。残りの約37%の人は、まだ1等を見ていません。</p></section>
+<section class="card"><h2>1等が出た記録</h2><ol id="log"></ol><p id="nolog">まだ1度も出ていません。</p></section>
+</div>
+<small>抽選は週2回、年104回として計算。賞金は1等2億円、2等1,000万円、3等30万円、4等6,800円、5等1,000円の目安額で固定しています（実際は回ごとに変動し、キャリーオーバーもあります）。複数口の場合、1口ごとに独立した抽選として扱います。実際の宝くじは購入しません。</small>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),N=6096454,LIM=[1,7,223,10213,165613],PZ=[2e8,1e7,3e5,6800,1000];
+const ODDS=['約610万分の1','約102万分の1','約2.8万分の1','約610分の1','約39分の1'];
+const SP=[[2,'2口'],[100,'百口'],[10000,'1万口'],[1000000,'百万口']];
+const n=x=>Math.round(x).toLocaleString('ja-JP');
+const yen=x=>{const s=x<0?'−':'';x=Math.round(Math.abs(x));if(x<1e4)return s+n(x)+'円';if(x<1e8)return s+n(Math.floor(x/1e4))+'万円';const o=Math.floor(x/1e8),m=Math.floor(x%1e8/1e4);return s+n(o)+'億'+(m?n(m)+'万':'')+'円'};
+const yrs=y=>y<1?Math.floor(y*12)+'か月':n(Math.floor(y))+'年';
+const ERA=[[0,'まだ始まったばかり。'],[1,'1年経過。まだ引き返せます。'],[10,'10年経過。そろそろ習慣です。'],[50,'50年経過。人生の大半を捧げました。'],[100,'100年経過。ここからは子孫が引き継ぎます。'],[423,'江戸幕府が開かれた頃より昔から買い続けた計算です。'],[1232,'平安京に都が移った頃より昔から買い続けた計算です。'],[2300,'弥生時代より昔から買い続けた計算です。'],[4500,'ギザの大ピラミッドができた頃より昔から買い続けた計算です。'],[16000,'縄文時代の始まりより昔から買い続けた計算です。'],[38000,'日本列島に人が渡ってきた頃より昔から買い続けた計算です。'],[70000,'最後の氷期が始まった頃より昔から買い続けた計算です。'],[300000,'ホモ・サピエンスが現れた頃より昔から買い続けた計算です。']];
+let pick=[],drawn=[],bonus=0,run=false,speed=10000,c,draws,hit,back,pts,step,last=0,acc=0,won=false,log=[];
+try{log=JSON.parse(localStorage.getItem('hazure-log'))||[]}catch(e){}
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const all=()=>Array.from({length:43},(_,i)=>i+1);
+const auto=()=>pick=shuf(all()).slice(0,6);
+const zero=()=>{$('share').hidden=true;c=0;draws=0;hit=[0,0,0,0,0];back=0;pts=[[0,0]];step=1;acc=0;won=false;drawn=[];bonus=0;$('win').hidden=true;$('res').textContent=''};
+$('grid').innerHTML=all().map(i=>`<button data-n="${i}">${i}</button>`).join('');
+$('speed').innerHTML=SP.map(s=>`<button data-s="${s[0]}">${s[1]}<br>/秒</button>`).join('');
+const cells=[...$('grid').children];
+// 等級に合う抽選結果を、条件付きで正しい割合で作る
+const makeDraw=g=>{let k;if(g<5)k=[6,5,5,4,3][g];else{const r=Math.random()*5930841;k=r<2324784?0:r<4940166?1:2}
+  const inn=shuf([...pick]),out=shuf(all().filter(x=>!pick.includes(x)));drawn=inn.slice(0,k).concat(out.slice(0,6-k));
+  if(g===1)bonus=inn[5];else{const rest=out.slice(6-k).concat(g===2?[]:inn.slice(k));bonus=rest[Math.floor(Math.random()*rest.length)]}
+  $('res').textContent=(g<5?`${g+1}等！ ${yen(PZ[g])}`:`外れ（${k}個一致）`)+`　ボーナス数字 ${bonus}`};
+const grid=()=>cells.forEach((b,i)=>{const p=pick.includes(i+1),d=drawn.includes(i+1);b.className=(p?'p ':'')+(d?'d':'');b.disabled=run;b.setAttribute('aria-pressed',p);b.setAttribute('aria-label',`${i+1}${p?' 選択中':''}${d?' 抽選で出た番号':''}`)});
+const chart=()=>{const s=$('ch'),w=s.clientWidth,h=190;if(!w)return;const P=pts.concat([[c,back-c*200]]),X=Math.max(1,c);let lo=0,hi=0;for(const p of P){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}if(hi-lo<1000)lo=hi-1000;
+  const y=v=>26+(hi-v)/(hi-lo)*(h-52),q=P.map(p=>(p[0]/X*w).toFixed(1)+','+y(p[1]).toFixed(1));
+  s.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  s.innerHTML=`<line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.5"/><polyline points="${q.join(' ')}" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round"/><g fill="var(--ink)" font-size="13" font-weight="700"><text x="0" y="${y(0)-7}">0円</text><text x="0" y="${h-5}">最低 ${yen(lo)}</text><text x="${w}" y="${h-5}" text-anchor="end">${n(c)}口</text></g>`};
+const ui=()=>{const y=draws/104,bal=back-c*200;$('loss').textContent=yen(bal);$('yr').textContent=yrs(y);$('cnt').textContent=n(c)+'口';$('sp').textContent=yen(c*200);$('bk').textContent=yen(back);
+  if(c)$('era').textContent=ERA.filter(e=>y>=e[0]).pop()[1];else $('era').textContent=pick.length<6?`あと${6-pick.length}個選んでください。`:'準備完了。「買い続ける」を押してください。';
+  $('go').textContent=run?'止める':won?'懲りずに続ける':c?'続きを買う':'買い続ける';$('go').disabled=pick.length<6;$('rnd').disabled=run;$('copy').disabled=!c;$('per').disabled=run;
+  for(const b of $('speed').children)b.setAttribute('aria-pressed',+b.dataset.s===speed);
+  $('tbb').innerHTML=PZ.map((z,i)=>`<tr><td>${i+1}等</td><td>${ODDS[i]}</td><td>${yen(z)}</td><td>${n(hit[i])}</td></tr>`).join('');
+  const p=-Math.expm1(c*Math.log1p(-1/N))*100;$('pr').textContent=(p>0&&p<.01?'0.01%未満':p>99.99?'99.99%超':p.toFixed(2)+'%');$('pb').style.width=p+'%';
+  $('nolog').hidden=log.length>0;$('log').innerHTML=log.map(l=>`<li>${yrs(+l.y||0)}、${n(+l.c||0)}口目（収支 ${yen(+l.b||0)}）</li>`).join('');grid();chart()};
+const buy=k=>{const per=+$('per').value;let g=5;for(let i=0;i<k;i++){const r=Math.floor(Math.random()*N);c++;g=5;
+    if(r<165613){g=0;while(r>=LIM[g])g++;hit[g]++;back+=PZ[g]}
+    if(c%step===0){pts.push([c,back-c*200]);if(pts.length>400){pts=pts.filter((_,j)=>j%2===0);step*=2}}
+    if(g===0){draws+=(i+1)/per;return 0}}
+  draws+=k/per;return g};
+const jackpot=()=>{run=false;won=true;const y=draws/104,b=back-c*200;log.unshift({y,c,b});log=log.slice(0,5);try{localStorage.setItem('hazure-log',JSON.stringify(log))}catch(e){}
+  $('wt').textContent=`ここまで${yrs(y)}、${n(c)}口。使った額は${yen(c*200)}、戻った額は${yen(back)}。`+(b<0?`1等を当てても${yen(-b)}の赤字です。`:`差し引き${yen(b)}の黒字。とんでもない強運です。`);$('win').hidden=false;$('win').scrollIntoView({block:'nearest'})};
+const tick=t=>{if(!run)return;const dt=Math.min(.1,(t-last)/1000);last=t;acc+=dt*speed;const k=Math.floor(acc);if(k){acc-=k;const g=buy(k);makeDraw(g);if(g===0)jackpot();ui()}if(run)requestAnimationFrame(tick)};
+$('go').onclick=()=>{run=!run;if(run){$('win').hidden=true;won=false;acc=1;last=performance.now();requestAnimationFrame(tick)}ui()};
+$('speed').onclick=e=>{const b=e.target.closest('button');if(b){speed=+b.dataset.s;acc=0;ui()}};
+const result=()=>{const y=draws/104,b=back-c*200,e=ERA.filter(e=>y>=e[0]).pop()[1],t='から買い続けた計算です。',from=e.endsWith(t)?e.slice(0,-t.length)+'から':'';
+  return `ロト6を${from}${yrs(y)}${from?'間':''}買い続けた結果、${hit[0]?(hit[0]>1?`1等が${n(hit[0])}回出ました！`:'ついに1等2億円が出ました！'):'1等はまだ出ていません。'}\n買った口数：${n(c)}口\n使った額：${yen(c*200)}\n収支：${b<0?yen(-b)+'の赤字':yen(b)+'の黒字'}\n#外れ体験シミュレーター`};
+$('copy').onclick=async()=>{const t=result(),x=$('ctext');x.value=t;$('share').hidden=false;try{await navigator.clipboard.writeText(t);$('cmsg').textContent='コピーしました。'}catch(e){x.focus();x.select();$('cmsg').textContent='自動コピーできませんでした。下の文を長押しか Ctrl+C でコピーしてください。'}};
+$('reset').onclick=()=>{run=false;zero();ui()};
+$('rnd').onclick=()=>{auto();drawn=[];$('res').textContent='';ui()};
+$('grid').onclick=e=>{const b=e.target.closest('button');if(!b||run)return;const v=+b.dataset.n;if(pick.includes(v))pick=pick.filter(x=>x!==v);else if(pick.length<6)pick.push(v);else{$('res').textContent='選べるのは6個まで。先に1つ外してください。';return}drawn=[];$('res').textContent=pick.length<6?`あと${6-pick.length}個`:'';ui()};
+zero();auto();ui();
+const ro=new ResizeObserver(chart);ro.observe($('ch'));
+}
+</script></body></html>
